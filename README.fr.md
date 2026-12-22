@@ -6,7 +6,7 @@ AI Task List affiche les tâches en cours et les résultats non lus des assistan
 
 La ligne grise indique l’activité, le numéro du tour et sa durée. Le grand chrono reprend le temps de l’objectif lorsqu’il existe, ou le cumul de traitement de la dernière demande. Une tâche terminée reste visible jusqu’à ce que sa source cesse de la signaler comme non lue. Une ligne fixe sous la liste affiche les pourcentages du quota Codex / Work renvoyés pour le compte connecté.
 
-## Nouveautés de la version 2.4.1
+## Suivi des résultats non lus
 
 Le collecteur reconnaît le point bleu des conversations non lues, y compris les discussions épinglées. Une tâche en cours apparaît en orange. Une fois terminée, elle reste en vert avec la mention **Terminé · non lu** jusqu’à sa lecture.
 
@@ -18,14 +18,14 @@ Le collecteur reconnaît le point bleu des conversations non lues, y compris les
 
 **[Dernière version sur GitHub](https://github.com/mindofillusion/AI-Task-List/releases/latest)**
 
-- [AI Task List 2.4.1 pour iCUE](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/AI-Task-List-2.4.1.icuewidget)
-- [Collecteur et widget 2.4.1 pour Windows, préversion non signée](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/AI-Task-List-2.4.1-windows-unsigned-preview.zip)
+- [AI Task List pour iCUE](https://github.com/mindofillusion/AI-Task-List/releases/latest/download/AI-Task-List.icuewidget)
+- [Collecteur et widget pour Windows (.zip)](https://github.com/mindofillusion/AI-Task-List/releases/latest/download/AI-Task-List-windows.zip)
 - [Guide d’installation et d’utilisation du widget](docs/fr/widget.md) et [limites d’affichage et tickets OpenAI](docs/fr/limitations.md)
 - [Guide ChatGPT Web](browser/README.md), [politique de confidentialité](PRIVACY.md#politique-de-confidentialité) et [ancien dossier de soumission 0.3.0](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-Web-0.3.0-publication.zip)
 - [Historique des versions](CHANGELOG.md)
-- [Empreintes SHA-256](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/SHA256SUMS-2.4.1.txt)
+- [Empreintes SHA-256](https://github.com/mindofillusion/AI-Task-List/releases/latest/download/SHA256SUMS.txt)
 
-Le fichier `.icuewidget` s’importe directement dans iCUE. Pour alimenter l’affichage, démarrez le collecteur ou fournissez un fichier compatible au chemin indiqué dans le guide.
+Consultez les notes de version pour vérifier si l’archive Windows est signée. Le fichier `.icuewidget` s’importe directement dans iCUE. Pour alimenter l’affichage, démarrez le collecteur ou fournissez un fichier compatible au chemin indiqué dans le guide.
 
 ## Installer sous Windows
 

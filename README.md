@@ -6,7 +6,7 @@ AI Task List displays active tasks and unread results from AI assistants on the 
 
 The gray line shows the current activity, turn number, and duration. The large timer uses goal time when available, or the processing time accumulated since the latest user request. A completed task remains visible until its source no longer reports it as unread. A fixed footer shows the usage percentage for each Codex / Work quota window returned for the connected account.
 
-## What's new in 2.4.1
+## Tracking unread results
 
 The collector now recognizes the blue unread dot, including on pinned chats. Active tasks appear in orange. Completed results stay green and show **Completed · unread** until you read them.
 
@@ -18,14 +18,14 @@ The collector now recognizes the blue unread dot, including on pinned chats. Act
 
 **[Latest GitHub release](https://github.com/mindofillusion/AI-Task-List/releases/latest)**
 
-- [AI Task List 2.4.1 for iCUE](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/AI-Task-List-2.4.1.icuewidget)
-- [Windows collector and widget 2.4.1, unsigned preview](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/AI-Task-List-2.4.1-windows-unsigned-preview.zip)
+- [AI Task List for iCUE](https://github.com/mindofillusion/AI-Task-List/releases/latest/download/AI-Task-List.icuewidget)
+- [Windows collector and widget (.zip)](https://github.com/mindofillusion/AI-Task-List/releases/latest/download/AI-Task-List-windows.zip)
 - [Widget installation and usage guide](docs/en/widget.md) and [display limitations and OpenAI issue links](docs/en/limitations.md)
 - [ChatGPT Web setup](docs/en/chatgpt-web.md), [privacy policy](PRIVACY.md), and [archived 0.3.0 submission kit](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-Web-0.3.0-publication.zip)
 - [Release history](CHANGELOG.md)
-- [SHA-256 checksums](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/SHA256SUMS-2.4.1.txt)
+- [SHA-256 checksums](https://github.com/mindofillusion/AI-Task-List/releases/latest/download/SHA256SUMS.txt)
 
-Import the `.icuewidget` file directly into iCUE. To provide data to the widget, start the collector or publish a compatible file at the path described in the guide.
+Check the release notes for Windows signing status. Import the `.icuewidget` file directly into iCUE. To provide data to the widget, start the collector or publish a compatible file at the path described in the guide.
 
 ## Install on Windows
 

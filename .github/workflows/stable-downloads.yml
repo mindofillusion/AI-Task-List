@@ -1,0 +1,62 @@
+name: Stable release downloads
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stable-downloads-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Publish stable filenames and checksums
+        shell: pwsh
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (!$env:TAG) {
+            $env:TAG = gh api "repos/$env:GH_REPO/releases/latest" --jq .tag_name
+          }
+          if ($env:TAG -cnotmatch '^v?([0-9]+\.[0-9]+\.[0-9]+)$') { throw 'Expected a stable version tag' }
+          $version = $Matches[1]
+          $widget = "AI-Task-List-$version.icuewidget"
+          $packages = @("AI-Task-List-$version-windows-signed.zip", "AI-Task-List-$version-windows-unsigned-preview.zip")
+          for ($attempt = 0; $attempt -lt 12; $attempt++) {
+            $names = @(gh release view $env:TAG --json assets --jq '.assets[].name')
+            $zip = $packages | Where-Object { $_ -cin $names } | Select-Object -First 1
+            if ($zip -and $widget -cin $names) { break }
+            Start-Sleep -Seconds 10
+          }
+          if (!$zip -or $widget -cnotin $names) { throw 'Missing versioned Windows archive or widget' }
+          gh release download $env:TAG --pattern $widget --pattern $zip
+          Copy-Item -LiteralPath $widget -Destination AI-Task-List.icuewidget
+          Copy-Item -LiteralPath $zip -Destination AI-Task-List-windows.zip
+          $files = @('AI-Task-List.icuewidget', 'AI-Task-List-windows.zip')
+          Get-FileHash -LiteralPath $files -Algorithm SHA256 | ForEach-Object {
+            $_.Hash.ToLowerInvariant() + '  ' + (Split-Path $_.Path -Leaf)
+          } | Join-String -Separator "`n" | ForEach-Object { [IO.File]::WriteAllText((Join-Path $PWD 'SHA256SUMS.txt'), "$_`n") }
+          $pending = @()
+          foreach ($file in ($files + 'SHA256SUMS.txt')) {
+            if ($file -cin $names) {
+              gh release download $env:TAG --pattern $file --dir existing
+              if ((Get-FileHash $file).Hash -ne (Get-FileHash "existing/$file").Hash) {
+                throw "Existing $file differs from the release. Review it before retrying."
+              }
+            } else {
+              $pending += $file
+            }
+          }
+          if ($pending.Count) { gh release upload $env:TAG @pending }
+          Get-Content SHA256SUMS.txt
