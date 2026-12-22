@@ -6,16 +6,22 @@ AI Task List affiche les tâches en cours et les résultats non lus des assistan
 
 La ligne grise indique l’activité, le numéro du tour et sa durée. Le grand chrono reprend le temps de l’objectif lorsqu’il existe, ou le cumul de traitement de la dernière demande. Une tâche terminée reste visible jusqu’à ce que sa source cesse de la signaler comme non lue. Une ligne fixe sous la liste affiche les pourcentages du quota Codex / Work renvoyés pour le compte connecté.
 
+## Nouveautés de la version 2.4.1
+
+Le collecteur reconnaît le point bleu des conversations non lues, y compris les discussions épinglées. Une tâche en cours apparaît en orange. Une fois terminée, elle reste en vert avec la mention **Terminé · non lu** jusqu’à sa lecture.
+
+**Mettez à jour le collecteur Windows et importez le widget fourni.** Laissez la barre latérale ouverte. Le symbole **≥** indique le temps écoulé depuis la détection. [Comprendre les limites de détection](docs/fr/limitations.md)
+
 <img width="845" height="354" alt="image" src="https://github.com/user-attachments/assets/129c2cc7-db78-4abd-9285-db86a49ec94b" /> <img width="845" height="349" alt="image" src="https://github.com/user-attachments/assets/25e46e2f-986c-4d89-8ed1-597afdc07f4d" />
 
 ## Téléchargements
 
-- [AI Task List 2.2.0 pour iCUE](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.2.0.icuewidget)
-- [Collecteur et widget 2.2.0 pour Windows, préversion non signée](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.2.0-windows-unsigned-preview.zip)
+- [AI Task List 2.4.1 pour iCUE](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.4.1.icuewidget)
+- [Collecteur et widget 2.4.1 pour Windows, préversion non signée](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.4.1-windows-unsigned-preview.zip)
 - [Guide d’installation et d’utilisation du widget](docs/fr/widget.md) et [limites d’affichage et tickets OpenAI](docs/fr/limitations.md)
-- [Guide ChatGPT Web](browser/README.md), [politique de confidentialité](PRIVACY.md#politique-de-confidentialité) et [dossier de soumission aux boutiques](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-Web-0.3.0-publication.zip)
+- [Guide ChatGPT Web](browser/README.md), [politique de confidentialité](PRIVACY.md#politique-de-confidentialité) et [ancien dossier de soumission 0.3.0](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-Web-0.3.0-publication.zip)
 - [Historique des versions](CHANGELOG.md)
-- [Empreintes SHA-256](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/SHA256SUMS-2.2.0.txt)
+- [Empreintes SHA-256](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/SHA256SUMS-2.4.1.txt)
 
 Le fichier `.icuewidget` s’importe directement dans iCUE. Pour alimenter l’affichage, démarrez le collecteur ou fournissez un fichier compatible au chemin indiqué dans le guide.
 

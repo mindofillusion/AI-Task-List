@@ -23,14 +23,16 @@ $payloadHashes = @{
   'clients.cjs' = '__CLIENTS_CODE_SHA256__'
   'clients.json' = '__CLIENTS_CONFIG_SHA256__'
   'usage.cjs' = '__USAGE_SHA256__'
+  'sidebar.ps1' = '__SIDEBAR_SHA256__'
 }
 $payloadDir = Join-Path $PSScriptRoot 'app'
 $browserPayload = Join-Path $PSScriptRoot 'browser'
 $browserHashes = @{
   'Install-ChatGPT-Web.ps1' = '__BROWSER_SETUP_SHA256__'
   'AI-Task-List-Web.exe' = '__BROWSER_RELAY_SHA256__'
+  'preview-extension.zip' = '__BROWSER_PREVIEW_SHA256__'
 }
-$browserFiles = @('Install-ChatGPT-Web.ps1', 'AI-Task-List-Web.exe', 'stores.json')
+$browserFiles = @('Install-ChatGPT-Web.ps1', 'AI-Task-List-Web.exe', 'stores.json', 'preview-extension.zip')
 
 if (-not $Uninstall) {
   foreach ($file in $payloadHashes.Keys) {
@@ -66,7 +68,10 @@ Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
 if ($Uninstall) {
   $appFiles = $payloadHashes.Keys | ForEach-Object { Join-Path $appDir $_ }
   $browserInstallerFiles = $browserFiles | ForEach-Object { Join-Path $browserSetupDir $_ }
-  foreach ($file in (@($shortcutPath, $previousShortcutPath, $snapshot) + $appFiles + $browserInstallerFiles)) {
+  $previewFiles = @('LICENSE','icon-128.png','activity.js','background.js','manifest.json',
+    'network.js','network-relay.js','panel.html','panel.js','panel.css') |
+    ForEach-Object { Join-Path $browserSetupDir "extension/$_" }
+  foreach ($file in (@($shortcutPath, $previousShortcutPath, $snapshot) + $appFiles + $browserInstallerFiles + $previewFiles)) {
     if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
   }
   Write-Host 'AI Task Collector removed. Provider files are preserved.'
@@ -86,6 +91,7 @@ foreach ($file in $payloadHashes.Keys) {
 foreach ($file in $browserFiles) {
   Copy-Item -LiteralPath (Join-Path $browserPayload $file) -Destination $browserSetupDir -Force
 }
+Expand-Archive -LiteralPath (Join-Path $browserSetupDir 'preview-extension.zip') -DestinationPath (Join-Path $browserSetupDir 'extension') -Force
 $collectorArguments = if ($NoCodex) { '--no-codex' } else { '' }
 
 # Verify that the installed executable can write its first snapshot before creating startup.

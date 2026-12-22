@@ -1,10 +1,11 @@
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.4.1";
 const SNAPSHOT_PATH = "{Home}/AI-Task-List/tasks.json";
 const SNAPSHOT_TIMEOUT = 15_000;
 const ACTIVE_ICON = "images/task-list.png";
 
 const fallbackTranslations = {
   en: {
+    Selected: "Selected", Observed: "Since detection",
     Analysis: "Analysis", Command: "Command", "Completed · unread": "Completed · unread",
     Context: "Context", Files: "Files", Image: "Image", "In progress": "In progress",
     "No desktop client": "No desktop client running", "No active task": "No active task",
@@ -18,6 +19,7 @@ const fallbackTranslations = {
     Tool: "Tool", "Turn time": "Turn", Waiting: "Waiting", min: "min", d: "d"
   },
   fr: {
+    Selected: "Sélection", Observed: "Depuis détection",
     Analysis: "Analyse", Command: "Commande", "Completed · unread": "Terminé · non lu",
     Context: "Contexte", Files: "Fichiers", Image: "Image", "In progress": "En cours",
     "No desktop client": "Aucun client de bureau actif", "No active task": "Aucune tâche active",
@@ -182,7 +184,7 @@ function updateTaskRow(task) {
   const source = task.source && task.source !== "Other" ? task.source : labels.Other;
   const model = task.model || labels["Unknown model"];
   const effort = task.effort ? `${labels.Effort} ${task.effort}` : labels["Unknown effort"];
-  updateText(row.metadata, `${source} · ${model} · ${effort}`);
+  updateText(row.metadata, [source, task.selected && labels.Selected, model, effort].filter(Boolean).join(" · "));
   row.metadata.hidden = false;
   const activity = activityLabel(task.state === "completedUnread" ? task.state : task.activity);
   const hasGoalTime = Number.isFinite(task.goalElapsedSeconds);
@@ -191,10 +193,12 @@ function updateTaskRow(task) {
     : "";
   const turnTime = Number.isFinite(task.elapsedSeconds) ? formatDuration(task.elapsedSeconds) : "";
   const turnLabel = turnNumber || turnTime ? `${labels["Turn time"]}${turnNumber}` : "";
-  updateText(row.subtitle, [activity, turnLabel, turnTime].filter(Boolean).join(" · "));
-  const primarySeconds = hasGoalTime ? task.goalElapsedSeconds : task.requestElapsedSeconds;
+  const measured = hasGoalTime ? task.goalElapsedSeconds : task.requestElapsedSeconds ?? task.elapsedSeconds;
+  const observed = !Number.isFinite(measured) && Number.isFinite(task.observedSeconds);
+  updateText(row.subtitle, [activity, turnLabel, turnTime, observed && labels.Observed].filter(Boolean).join(" · "));
+  const primarySeconds = observed ? task.observedSeconds : measured;
   const hasPrimaryTime = Number.isFinite(primarySeconds);
-  updateText(row.value, hasPrimaryTime ? formatDuration(primarySeconds) : "");
+  updateText(row.value, hasPrimaryTime ? (observed ? "≥ " : "") + formatDuration(primarySeconds) : "");
   row.value.style.color = color;
   row.rightGroup.hidden = !hasPrimaryTime;
 }

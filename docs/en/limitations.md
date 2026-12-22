@@ -7,13 +7,21 @@ The widget lists running tasks and completed results that their source reports a
 | Source | Available fields | Display limits |
 | --- | --- | --- |
 | **Codex and Work** | Title, source, state, activity, model, reasoning effort, turn number and timers when exposed by the local catalog. | Missing model or effort is shown as **Unknown model** or **Unknown effort**. Turn numbers and timers are shown when their values are available. |
-| **ChatGPT via the Windows app** | Title and states exposed by the local catalog, plus any available conversation metadata. | Regular ChatGPT activity can appear late, be absent during generation, or appear only after completion. This also affects conversations started on another device. |
-| **ChatGPT via the Web extension** | Title and **In progress** or **Completed, unread** state based on the visible sidebar markers. | The extension supplies these fields and the identifier used by the collector to match the conversation. Without matching local metadata, model and effort remain unknown and turn numbers and timers are blank. |
+| **ChatGPT on Windows** | Local catalog and accessible sidebar indicators. | Remote conversations may appear late. |
+| **ChatGPT Web** | Title and state visible in the browser. | Experimental enrichment in 0.4.1 needs separate opt-in. Model and effort depend on available data. |
 | **Other clients** | Fields supplied by a data provider. | Detecting an open desktop process shows that the client is present. Task activity requires a [data provider](providers.md). |
 
 The main timer displays cumulative goal time when available. Otherwise it displays processing time accumulated since the latest user request. The smaller line shows the turn and its duration when available. Steering an active request preserves its accumulated time.
 
 The footer displays the **Codex / Work** quota windows returned for the current account. Their duration depends on the account and the windows exposed by the service. For example, an account may display only a seven-day window. The footer is hidden when no valid window is available. Regular ChatGPT usage is outside these counters.
+
+## Check detection
+
+Keep the ChatGPT or Codex sidebar open in the same Windows session. Every three seconds, the collector uses Windows UI Automation to match visible titles to unique ChatGPT entries in the catalog. Duplicate titles, hidden rows and missing entries can prevent a match. The Web extension is optional.
+
+Start a request and switch to another chat. If a blue dot appears on completion, the result should stay green. Open the chat to mark it as read. The collector waits for two consecutive idle observations before removing the row.
+
+**Since detection** and **≥** indicate a lower bound when processing time is unavailable. The counter resets after a collector restart or an interruption in detection. **Selected** marks settings shown in the model picker. The actual model and effort used for the reply may differ. Missing fields remain unknown.
 
 ## Activity started on another device
 

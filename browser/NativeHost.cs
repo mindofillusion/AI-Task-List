@@ -22,6 +22,7 @@ internal static class NativeHost
         var serializer = new JavaScriptSerializer { MaxJsonLength = MaxMessageBytes };
         var gate = new object();
         var tasks = new List<Dictionary<string, string>>();
+        var capture = new Dictionary<string, int>();
         var utf8 = new UTF8Encoding(false);
         Action publish = delegate
         {
@@ -29,7 +30,8 @@ internal static class NativeHost
             {
                 schemaVersion = 1,
                 updatedAt = (DateTime.UtcNow.Ticks - 621355968000000000L) / TimeSpan.TicksPerMillisecond,
-                tasks = tasks
+                tasks = tasks,
+                capture = capture
             });
             File.WriteAllText(file + ".tmp", content, utf8);
             if (File.Exists(file)) File.Replace(file + ".tmp", file, null);
@@ -43,7 +45,7 @@ internal static class NativeHost
             {
                 lock (gate)
                 {
-                    if (tasks.Count == 0) return;
+                    if (tasks.Count == 0 && capture.Count == 0) return;
                     try { publish(); }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
@@ -64,16 +66,28 @@ internal static class NativeHost
                     lock (gate)
                     {
                         tasks.Clear();
+                        capture.Clear();
+                        foreach (string key in new[] { "listRequests", "detailRequests", "otherRequests", "jsonResponses",
+                            "detailResponses", "mappingResponses", "modelResponses", "effortResponses", "parseFailures", "oversizedResponses" })
+                        {
+                            int count;
+                            if (incoming.capture != null && incoming.capture.TryGetValue(key, out count) && count >= 0 && count <= 1000000)
+                                capture.Add(key, count);
+                        }
                         foreach (Task row in incoming.tasks)
                         {
                             Guid id;
                             if (row == null || !Guid.TryParseExact(row.id, "D", out id)) continue;
-                            if (row.state != "idle" && row.state != "inProgress" && row.state != "completedUnread")
+                            if (row.state != "metadata" && row.state != "idle" && row.state != "inProgress" && row.state != "completedUnread")
                                 continue;
-                            if (row.state != "idle" && (String.IsNullOrWhiteSpace(row.title) || row.title.Length > 300))
+                            if (row.state != "idle" && row.state != "metadata" &&
+                                (String.IsNullOrWhiteSpace(row.title) || row.title.Length > 300))
                                 continue;
                             var task = new Dictionary<string, string> { { "id", id.ToString() }, { "state", row.state } };
-                            if (row.state != "idle") task.Add("title", row.title);
+                            if (!String.IsNullOrWhiteSpace(row.title) && row.title.Length <= 300) task.Add("title", row.title);
+                            if (row.source == "Work") task.Add("source", row.source);
+                            if (!String.IsNullOrWhiteSpace(row.model) && row.model.Length <= 100) task.Add("model", row.model);
+                            if (!String.IsNullOrWhiteSpace(row.effort) && row.effort.Length <= 40) task.Add("effort", row.effort);
                             tasks.Add(task);
                         }
                         publish();
@@ -125,11 +139,18 @@ internal static class NativeHost
         public string[] allowed_extensions { get; set; }
     }
 
-    public sealed class Payload { public Task[] tasks { get; set; } }
+    public sealed class Payload
+    {
+        public Task[] tasks { get; set; }
+        public Dictionary<string, int> capture { get; set; }
+    }
     public sealed class Task
     {
         public string id { get; set; }
         public string state { get; set; }
         public string title { get; set; }
+        public string source { get; set; }
+        public string model { get; set; }
+        public string effort { get; set; }
     }
 }

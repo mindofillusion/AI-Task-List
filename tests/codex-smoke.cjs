@@ -14,7 +14,8 @@ const paths = {
   queuePath: path.join(testRoot, "queue.sqlite"),
   statePath: path.join(testRoot, "state.sqlite"),
   goalsPath: path.join(testRoot, "goals.sqlite"),
-  readStatePath: path.join(testRoot, "read-state.json")
+  readStatePath: path.join(testRoot, "read-state.json"),
+  readStateDatabasePath: path.join(testRoot, "read-state.sqlite")
 };
 
 try {
@@ -105,6 +106,26 @@ try {
   goals.close();
 
   const snapshot = collectTasks(paths, 220000);
+  let sidebar = [{ title: "Conversation inactive", state: "inProgress", model: "Test", effort: "Medium" },
+    { title: "Autre surface", state: "idle" }];
+  const publish = require("../collector/main.cjs").createCollector(testRoot, paths, undefined, () => sidebar);
+  const cloud = now => publish(now).tasks.find(t => t.id === "codex:chat-4");
+  assert.equal(cloud(220000).selected, true);
+  assert(!publish(220000).tasks.some(t => t.id === "codex:chat-3"));
+  sidebar = [{ title: "Conversation inactive", state: "inProgress" }];
+  assert.equal(cloud(225000).observedSeconds, 5);
+  assert.equal(cloud(225000).effort, "Medium");
+  sidebar = [];
+  assert.equal(cloud(226000), undefined);
+  sidebar = [{ title: "Conversation inactive", state: "inProgress" }];
+  assert.equal(cloud(228000).model, null);
+  assert.equal(cloud(228000).observedSeconds, 0);
+  sidebar = [{ title: "Conversation inactive", state: "completedUnread" }];
+  assert.equal(cloud(229000).state, "completedUnread");
+  assert.equal(cloud(229000).observedSeconds, undefined);
+  sidebar = [{ title: "Conversation inactive", state: "idle" }, { title: "Résultat Work", state: "idle" }];
+  assert.equal(cloud(230000), undefined);
+  assert(!publish(230000).tasks.some(t => t.id === "codex:chat-2"));
   const byId = Object.fromEntries(snapshot.tasks.map((task) => [task.id, task]));
   assert.equal(snapshot.status, "ok");
   assert.equal(snapshot.count, 5);
@@ -136,6 +157,8 @@ try {
   assert.equal(withoutGoalsById["chat-1"].requestTurnNumber, null);
   assert.equal(byId["chat-2"].source, "Work");
   assert.equal(byId["chat-2"].state, "completedUnread");
+  assert.equal(byId["chat-2"].cloudConversation, true);
+  assert.equal(byId["thread-2"].cloudConversation, false);
   assert.equal(byId["chat-3"].source, "Other");
 
   const editHistory = new DatabaseSync(paths.historyPath);
@@ -181,6 +204,25 @@ try {
   assert(!afterCompletion.some(({ id }) => id === "chat-2"));
   setUnread([]);
   assert(!collectTasks(paths, 360000).tasks.some(({ id }) => id === "thread-1"));
+
+  setUnread(["thread-1"]);
+  const migrated = new DatabaseSync(paths.readStateDatabasePath);
+  migrated.exec("CREATE TABLE settings (scope TEXT, key TEXT, value TEXT)");
+  const updateReadState = migrated.prepare(
+    "INSERT OR REPLACE INTO settings VALUES ('global', 'electron-thread-read-state-v1', ?)"
+  );
+  const saveReadState = (ids) => {
+    migrated.exec("DELETE FROM settings");
+    updateReadState.run(JSON.stringify({ unreadByIdentity: { profile: { "local:test": ids } } }));
+  };
+  saveReadState([]);
+  assert(!collectTasks(paths, 360000).tasks.some(({ id }) => id === "thread-1"),
+    "A stale JSON copy must not restore a result marked read in SQLite");
+  saveReadState(["thread-1"]);
+  assert(collectTasks(paths, 360000).tasks.some(({ id }) => id === "thread-1"));
+  migrated.exec("DELETE FROM settings");
+  assert(!collectTasks(paths, 360000).tasks.some(({ id }) => id === "thread-1"));
+  migrated.close();
   console.log("PASS Codex adapter: sources, settings, request timing, turn numbers and unread lifecycle");
 } finally {
   fs.rmSync(testRoot, { recursive: true, force: true });

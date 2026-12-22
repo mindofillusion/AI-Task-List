@@ -8,7 +8,7 @@ const { collectTasks, resolvePaths } = require("./codex.cjs");
 const { createClientDetector } = require("./clients.cjs");
 const { readQuota, REFRESH_MS } = require("./usage.cjs");
 
-const VERSION = "2.2.0";
+const VERSION = "2.4.1";
 const SOURCE_TTL_MS = 30_000;
 const MAX_SOURCE_BYTES = 256 * 1024;
 const MAX_TASKS = 100;
@@ -30,6 +30,7 @@ function publicTask(input, provider, fallbackSource) {
     source: displayText(input.source, 45) || fallbackSource,
     model: displayText(input.model, 100),
     effort: displayText(input.effort, 40),
+    ...(input.selected ? { selected: true } : {}),
     state: input.state,
     activity: displayText(input.activity, 40),
     startedAt: nonnegativeInteger(input.startedAt),
@@ -58,7 +59,7 @@ function readExternalTasks(sourcesDir, now) {
       for (const input of snapshot.tasks.slice(0, MAX_TASKS)) {
         if (/^chatgpt-web-\d+$/.test(provider)) {
           const id = input?.id;
-          const priority = ["idle", "completedUnread", "inProgress"].indexOf(input?.state);
+          const priority = ["metadata", "idle", "completedUnread", "inProgress"].indexOf(input?.state);
           if (typeof id !== "string" || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/.test(id) ||
               priority < 0) continue;
           // Prefer the most recent observation from a connected browser profile.
@@ -79,7 +80,47 @@ function readExternalTasks(sourcesDir, now) {
   return { tasks, browserRows };
 }
 
-function createCollector(outputDir, codexPaths, detectClients = () => ({ clientState: "unknown", clients: [] })) {
+function startSidebar() {
+  let child, pending, received = 0, rows = [], previousIdle = new Set();
+  function poll() {
+    if (pending && Date.now() - pending < 12000) return;
+    if (pending) {
+      child.kill();
+      child = null;
+    }
+    if (!child) {
+      const worker = require("node:child_process").spawn(
+        path.join(process.env.SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
+        ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "sidebar.ps1")],
+        { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+      child = worker;
+      const reset = () => {
+        if (child === worker) { child = null; pending = 0; }
+      };
+      worker.on("error", reset).on("close", reset);
+      worker.stdin.on("error", () => worker.kill());
+      require("node:readline").createInterface({ input: worker.stdout }).on("line", line => {
+        if (child !== worker) return;
+        pending = 0;
+        try {
+          const scan = JSON.parse(line);
+          if (!Array.isArray(scan)) return;
+          rows = scan.filter(row => row.state !== "idle" || previousIdle.has(row.title));
+          previousIdle = new Set(scan.filter(row => row.state === "idle").map(row => row.title));
+          received = Date.now();
+        } catch { /* Expire the last valid scan. */ }
+      });
+    }
+    pending = Date.now();
+    child.stdin.write("read\n");
+  }
+  poll();
+  setInterval(poll, 3000);
+  return () => Date.now() - received < 8500 ? rows : [];
+}
+
+function createCollector(outputDir, codexPaths, detectClients = () => ({ clientState: "unknown", clients: [] }), getSidebar = () => []) {
+  const observed = new Map();
   const sourcesDir = path.join(outputDir, "sources");
   const output = path.join(outputDir, "tasks.json");
   fs.mkdirSync(sourcesDir, { recursive: true });
@@ -88,10 +129,17 @@ function createCollector(outputDir, codexPaths, detectClients = () => ({ clientS
   let lastCodexSuccess = null;
   return function publish(now = Date.now(), quota = []) {
     let tasks = [];
+    const cloudConversationIds = new Set();
+    const desktopConfirmed = new Set();
     let codexAvailable = null;
     if (codexPaths) {
       try {
-        tasks = collectTasks(codexPaths, now).tasks.slice(0, MAX_TASKS)
+        const localTasks = collectTasks(codexPaths, now, getSidebar()).tasks.slice(0, MAX_TASKS);
+        for (const task of localTasks) {
+          if (task.desktopConfirmed) desktopConfirmed.add("codex:" + task.id);
+          if (task.cloudConversation) cloudConversationIds.add(`codex:${task.id}`);
+        }
+        tasks = localTasks
           .map((task) => publicTask(task, "codex", "Codex")).filter(Boolean);
         codexAvailable = true;
       } catch {
@@ -107,17 +155,39 @@ function createCollector(outputDir, codexPaths, detectClients = () => ({ clientS
     for (const [id, { input }] of external.browserRows) {
       const key = `codex:${id}`;
       const existing = byId.get(key);
-      if (existing && existing.source !== "ChatGPT") continue;
+      if (desktopConfirmed.has(key) && input.state !== "metadata" && input.state !== existing?.state) continue;
+      if (existing && existing.source !== "ChatGPT" && !cloudConversationIds.has(key)) continue;
       if (input.state === "idle") {
         byId.delete(key);
+      } else if (input.state === "metadata") {
+        if (existing) byId.set(key, {
+          ...existing,
+          title: displayText(input.title, 300) || existing.title,
+          model: displayText(input.model, 100) || existing.model,
+          effort: displayText(input.effort, 40) || existing.effort
+        });
       } else {
         const task = publicTask({ id, title: input.title || existing?.title, state: input.state },
-          "codex", "ChatGPT");
+          "codex", existing?.source || (input.source === "Work" ? "Work" : "ChatGPT"));
         byId.set(key, {
           ...(existing?.state === task.state ? existing : task), title: task.title,
-          model: existing?.model ?? null, effort: existing?.effort ?? null
+          model: displayText(input.model, 100) || existing?.model || null,
+          effort: displayText(input.effort, 40) || existing?.effort || null
         });
       }
+    }
+    for (const key of observed.keys()) {
+      if (byId.get(key)?.state !== "inProgress") observed.delete(key);
+    }
+    for (const [key, task] of byId) {
+      if (!key.startsWith("codex:") || task.state !== "inProgress") continue;
+      const run = observed.get(key) || { since: now };
+      if (task.selected) Object.assign(run, { model: task.model, effort: task.effort });
+      if (!task.model && run.model) Object.assign(task, { model: run.model, effort: task.effort || run.effort, selected: true });
+      if (task.requestElapsedSeconds == null && task.elapsedSeconds == null && task.goalElapsedSeconds == null) {
+        task.observedSeconds = Math.max(0, Math.floor((now - run.since) / 1000));
+      }
+      observed.set(key, run);
     }
     const clientStatus = detectClients(now);
     const snapshot = {
@@ -160,7 +230,8 @@ async function main() {
   }
   const codexDirectory = values["codex-dir"] || process.env.CODEX_HOME;
   const paths = values["no-codex"] ? null : resolvePaths(codexDirectory);
-  const publish = createCollector(values["output-dir"], paths, createClientDetector());
+  const sidebar = paths && !values.once && process.platform === "win32" ? startSidebar() : undefined;
+  const publish = createCollector(values["output-dir"], paths, createClientDetector(), sidebar);
   publish();
   let quota = [];
   const refreshQuota = async () => {

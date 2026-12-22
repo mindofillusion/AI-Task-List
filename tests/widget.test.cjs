@@ -50,6 +50,14 @@ test("subscribes to iCUE and renders only fresh snapshots with correct timers", 
   assert.match(row().subtitle.textContent, /Tour 2/);
   assert.equal(row().value.textContent, vm.runInContext("formatDuration(28)", context));
   const original = row();
+  render({ schemaVersion: 1, updatedAt: Date.now(), tasks: [{ id: task.id, state: "inProgress",
+    model: "Model", effort: "Medium", selected: true, observedSeconds: 14 }] });
+  assert.match(row().subtitle.textContent, /Depuis détection/);
+  assert.match(row().metadata.textContent, /Sélection · Model/);
+  assert.match(row().value.textContent, /^≥ /);
+  render({ schemaVersion: 1, updatedAt: Date.now(), tasks: [{ id: task.id, state: "completedUnread" }, { ...task, id: "test:2" }] });
+  assert.equal(row().subtitle.textContent, "Terminé · non lu");
+  assert.equal(row().rightGroup.hidden, true);
   render({ schemaVersion: 1, updatedAt: Date.now(), tasks: [{ ...task, goalElapsedSeconds: 138 }] });
   assert.equal(row(), original);
   assert.equal(row().value.textContent, vm.runInContext("formatDuration(138)", context));

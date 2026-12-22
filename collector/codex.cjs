@@ -16,7 +16,8 @@ function resolvePaths(codexDirectory = path.join(os.homedir(), ".codex")) {
     queuePath: path.join(codexDirectory, "queue_1.sqlite"),
     statePath: path.join(codexDirectory, "state_5.sqlite"),
     goalsPath: path.join(codexDirectory, "goals_1.sqlite"),
-    readStatePath: path.join(codexDirectory, ".codex-global-state.json")
+    readStatePath: path.join(codexDirectory, ".codex-global-state.json"),
+    readStateDatabasePath: path.join(codexDirectory, ".codex-global-state.sqlite")
   };
 }
 
@@ -60,11 +61,21 @@ function taskSource(row, settings) {
   return "Other";
 }
 
-function readDesktopUnreadIds(readStatePath) {
-  if (!readStatePath) return [];
+function readDesktopUnreadIds(readStatePath, readStateDatabasePath) {
+  let readState;
   try {
-    const globalState = JSON.parse(fs.readFileSync(readStatePath, "utf8"));
-    const readState = globalState["electron-thread-read-state-v1"];
+    if (readStateDatabasePath && fs.existsSync(readStateDatabasePath)) {
+      const database = openReadOnly(readStateDatabasePath);
+      try {
+        const row = database.prepare(
+          "SELECT value FROM settings WHERE scope = 'global' AND key = 'electron-thread-read-state-v1'"
+        ).get();
+        readState = row ? JSON.parse(row.value) : null;
+      } finally { database.close(); }
+    } else if (readStatePath) {
+      const globalState = JSON.parse(fs.readFileSync(readStatePath, "utf8"));
+      readState = globalState["electron-thread-read-state-v1"];
+    }
     const ids = new Set();
     for (const hosts of Object.values(readState?.unreadByIdentity ?? {})) {
       for (const [host, threadIds] of Object.entries(hosts ?? {})) {
@@ -81,7 +92,7 @@ function readDesktopUnreadIds(readStatePath) {
   }
 }
 
-function collectTasks(paths = resolvePaths(), nowMs = Date.now()) {
+function collectTasks(paths = resolvePaths(), nowMs = Date.now(), sidebar = []) {
   const catalog = openReadOnly(paths.catalogPath);
   let history = null;
   let queue = null;
@@ -97,7 +108,7 @@ function collectTasks(paths = resolvePaths(), nowMs = Date.now()) {
     }
 
     let threadSettings = null;
-    const unreadIds = new Set(readDesktopUnreadIds(paths.readStatePath));
+    const unreadIds = new Set(readDesktopUnreadIds(paths.readStatePath, paths.readStateDatabasePath));
     try {
       if (paths.statePath) {
         state = openReadOnly(paths.statePath);
@@ -168,6 +179,31 @@ function collectTasks(paths = resolvePaths(), nowMs = Date.now()) {
       )
       ORDER BY a.observed_at_ms DESC, title COLLATE NOCASE, a.thread_id
     `).all(JSON.stringify([...unreadIds]));
+
+    if (sidebar.length && columns.has("source_kind")) {
+      const lookup = catalog.prepare(`
+        SELECT c.thread_id, c.display_title AS title, c.host_id, c.source_kind,
+               ${column("conversation_origin")} AS conversation_origin,
+               ${column("trial_conversation_type")} AS trial_conversation_type
+        FROM local_thread_catalog AS c WHERE c.display_title = ? ${currentEntry} LIMIT 2`);
+      for (const entry of sidebar) {
+        if (sidebar.some(other => other !== entry && other.title === entry.title)) continue;
+        const matches = lookup.all(entry.title);
+        if (matches.length !== 1 || matches[0].source_kind !== "chatgpt") continue;
+        const found = activeRows.find(row => row.thread_id === matches[0].thread_id);
+        if (found?.local_observed_at_ms != null) continue;
+        const row = found || matches[0];
+        if (entry.state === "idle") {
+          row.running = 0;
+          row.cloud_unread = 0;
+          continue;
+        }
+        row.running = Number(entry.state === "inProgress");
+        row.cloud_unread = Number(entry.state === "completedUnread");
+        row.sidebar = entry;
+        if (!found) activeRows.push(row);
+      }
+    }
 
     const turnColumns = new Set(history.prepare("PRAGMA table_info(thread_turns)").all().map(({ name }) => name));
     // Count later continuations separately even when they share the root ID.
@@ -276,11 +312,14 @@ function collectTasks(paths = resolvePaths(), nowMs = Date.now()) {
         id: row.thread_id,
         title: row.title || settings?.title || null,
         source: taskSource(row, settings),
-        model: settings?.model || null,
-        effort: settings?.reasoning_effort || null,
+        model: settings?.model || row.sidebar?.model || null,
+        effort: settings?.reasoning_effort || row.sidebar?.effort || null,
+        selected: Boolean(row.sidebar?.model && !settings?.model),
+        desktopConfirmed: Boolean(row.sidebar || row.local_observed_at_ms != null),
         state: completedUnread ? "completedUnread" : "inProgress",
         activity: completedUnread ? "completedUnread" : queued > 0 ? "waiting" : activityFromItem(item),
         hostId: String(row.host_id || "local"),
+        cloudConversation: row.source_kind === "chatgpt",
         queuedCount: queued,
         startedAt: startedAtMs,
         goalElapsedSeconds,

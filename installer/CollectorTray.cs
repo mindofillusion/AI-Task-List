@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("AI Task List Collector")]
 [assembly: AssemblyProduct("AI Task List")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.4.1.0")]
 
 internal static class Program
 {
@@ -109,6 +109,8 @@ internal sealed class CollectorTray : ApplicationContext
         AddBrowserOption("Opera", "Opera");
         AddBrowserOption("OperaGX", "Opera GX");
         menu.Items.Add(browserMenu);
+        menu.Items.Add(french ? "Ouvrir le navigateur de test" : "Open test browser", null,
+            delegate { LaunchBrowserPreview(); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(french ? "Redémarrer le collecteur" : "Restart collector", null,
             delegate { RestartWorker(); });
@@ -134,6 +136,53 @@ internal sealed class CollectorTray : ApplicationContext
     private void AddBrowserOption(string id, string label)
     {
         browserMenu.DropDownItems.Add(label, null, async delegate { await InstallBrowserExtension(id); });
+    }
+
+    private void LaunchBrowserPreview()
+    {
+        try
+        {
+            string appDirectory = Path.GetDirectoryName(typeof(CollectorTray).Assembly.Location);
+            string extension = Path.GetFullPath(Path.Combine(appDirectory, "..", "browser-setup", "extension"));
+            if (!File.Exists(Path.Combine(extension, "manifest.json")))
+                throw new InvalidOperationException(french ? "Réinstallez l’archive complète de test AI Task List." :
+                    "Reinstall the complete AI Task List test bundle.");
+            string[] products = {
+                Path.Combine("BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+                Path.Combine("Microsoft", "Edge", "Application", "msedge.exe")
+            };
+            foreach (string product in products)
+            {
+                foreach (string root in new[] {
+                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+                })
+                {
+                    string executable = Path.Combine(root, product);
+                    if (!File.Exists(executable)) continue;
+                    RunBrowserSetup(product.EndsWith("brave.exe", StringComparison.OrdinalIgnoreCase) ? "Brave" : "Edge");
+                    string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "AI-Task-List", "test-profile-" + Path.GetFileNameWithoutExtension(executable));
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = executable,
+                        Arguments = "--no-first-run --no-default-browser-check --user-data-dir=\"" + profile +
+                            "\" --load-extension=\"" + extension + "\" https://chatgpt.com/ " +
+                            "chrome-extension://bjklhlobcpcinekfbkiieocjkpcampkp/panel.html",
+                        UseShellExecute = false,
+                        WorkingDirectory = appDirectory
+                    });
+                    return;
+                }
+            }
+            throw new InvalidOperationException(french ? "Le navigateur de test nécessite Brave ou Microsoft Edge." :
+                "The test browser requires Brave or Microsoft Edge.");
+        }
+        catch (Exception error)
+        {
+            MessageBox.Show(error.Message, Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private async Task InstallBrowserExtension(string browser)

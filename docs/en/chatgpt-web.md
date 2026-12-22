@@ -6,7 +6,7 @@ The extension displays in-progress conversations and unread results that are vis
 
 ## Install and turn on tracking
 
-1. Extract the [Windows bundle](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.2.0-windows-unsigned-preview.zip) and run `.\Setup-AI-Task-List.ps1` in PowerShell.
+1. Extract the [Windows bundle](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.4.1-windows-unsigned-preview.zip) and run `.\Setup-AI-Task-List.ps1` in PowerShell.
 2. Right-click **AI Task List Collector** in the Windows notification area. Choose **Install ChatGPT Web extension**, then a browser or **All detected browsers**. Confirm the installation when the store listing opens. **Awaiting publication** means the bundle has no published listing for that browser yet.
 3. Open the extension panel and choose **Enable local tracking**. Keep a signed-in ChatGPT tab open with its sidebar visible. The tab can stay in the background.
 

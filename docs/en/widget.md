@@ -7,7 +7,7 @@ AI Task List displays active tasks and unread results. It refreshes the display 
 ## Install the widget
 
 1. Check that the XENEON EDGE appears in iCUE on Windows. The widget requires iCUE 5.52 or later.
-2. Download [AI-Task-List-2.2.0.icuewidget](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.2.0.icuewidget).
+2. Download [AI-Task-List-2.4.1.icuewidget](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.4.1.icuewidget).
 3. In iCUE, select the XENEON EDGE, open the widget library, and use the **+** button to import the file. Allow iCUE to read `<Home>/AI-Task-List/tasks.json` when prompted. Add **AI Task List** to a display page. See the [Corsair import guide](https://www.corsair.com/uk/en/explorer/diy-builder/accessories/how-to-install-a-widget/).
 4. Start the collector by following the [project instructions](../../README.md#install-on-windows). To test directly from the source tree, open PowerShell at the repository root with Node.js 26 or later, then run the command below and keep the window open.
 
@@ -19,6 +19,7 @@ Open the desktop app in the same Windows session to follow activity exposed by i
 
 ## Read and customize the display
 
+- **≥** marks time since detection. [Check unread dots and timers](limitations.md)
 - **Orange** marks an active task. **Green** marks a completed, unread result. The result disappears when its source marks it as read.
 - The second line shows the available task source, model, and reasoning effort. The gray line shows state, turn number, and turn duration.
 - The large timer on the right shows goal time when available. Otherwise, it accumulates processing time since the latest user request.

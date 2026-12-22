@@ -24,9 +24,10 @@ $bundle = Join-Path $dist ('AI-Task-List-' + $manifest.version)
 $intermediate = Join-Path $dist 'build'
 New-Item -ItemType Directory -Path $dist,$bundle,$intermediate -Force | Out-Null
 
-& node --test (Join-Path $root 'tests/codex-smoke.cjs') (Join-Path $root 'tests/collector.test.cjs') (Join-Path $root 'tests/widget.test.cjs')
+& node --test (Join-Path $root 'tests/codex-smoke.cjs') (Join-Path $root 'tests/collector.test.cjs') (Join-Path $root 'tests/widget.test.cjs') (Join-Path $root 'tests/browser.test.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
 
+& (Join-Path $root 'tests/sidebar.ps1')
 $cli = (Get-Command icuewidget.cmd -ErrorAction Stop).Source
 & $cli validate $widget
 if ($LASTEXITCODE -ne 0) { throw 'iCUE package validation failed.' }
@@ -66,6 +67,7 @@ if ($nodeSignature.Status -ne 'Valid' -or $nodeSignature.SignerCertificate.Subje
 $runner = Join-Path $appDir 'node.exe'
 Copy-Item -LiteralPath $nodeSource -Destination $runner -Force
 Copy-Item -LiteralPath (Join-Path $root 'collector/main.cjs'),(Join-Path $root 'collector/codex.cjs'),(Join-Path $root 'collector/clients.cjs'),(Join-Path $root 'collector/clients.json'),(Join-Path $root 'collector/usage.cjs') -Destination $appDir -Force
+Copy-Item -LiteralPath (Join-Path $root 'collector/sidebar.ps1') -Destination $appDir -Force
 if ((& $runner (Join-Path $appDir 'main.cjs') --version) -ne $manifest.version -or $LASTEXITCODE -ne 0) {
   throw 'Bundled collector verification failed.'
 }
@@ -142,16 +144,20 @@ $browserBundle = Join-Path $bundle 'browser'
 New-Item -ItemType Directory -Path $browserBundle -Force | Out-Null
 $browserPackage = Join-Path $browserArchive.DirectoryName $browserArchive.BaseName
 $browserFiles = @(
-  'AI-Task-List-Web.exe', 'Install-ChatGPT-Web.ps1', 'stores.json', 'README.md', 'PUBLICATION.md' |
+  'AI-Task-List-Web.exe', 'Install-ChatGPT-Web.ps1', 'stores.json', 'README.md', 'PUBLICATION.md', 'TESTING.md' |
     ForEach-Object { Join-Path $browserPackage $_ }
 )
 Copy-Item -LiteralPath $browserFiles -Destination $browserBundle -Force
+$previewExtension = Join-Path $browserBundle 'preview-extension.zip'
+Compress-Archive -Path (Join-Path $browserPackage 'extension/*') -DestinationPath $previewExtension -Force
 
 $installerSource = [IO.File]::ReadAllText((Join-Path $root 'installer/Install-AI-Task-Collector.ps1'))
 $payloads = @{
+  SIDEBAR = 'app/sidebar.ps1'
   TRAY = 'app/AI-Task-Collector.exe'; NODE = 'app/node.exe'; MAIN = 'app/main.cjs'
   CODEX = 'app/codex.cjs'; CLIENTS_CODE = 'app/clients.cjs'; CLIENTS_CONFIG = 'app/clients.json'; USAGE = 'app/usage.cjs'
   BROWSER_SETUP = 'browser/Install-ChatGPT-Web.ps1'; BROWSER_RELAY = 'browser/AI-Task-List-Web.exe'
+  BROWSER_PREVIEW = 'browser/preview-extension.zip'
 }
 foreach ($entry in $payloads.GetEnumerator()) {
   $hash = (Get-FileHash -LiteralPath (Join-Path $bundle $entry.Value) -Algorithm SHA256).Hash

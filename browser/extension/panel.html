@@ -13,6 +13,9 @@
     <p id="disclosure">When you enable tracking, the extension reads the titles, identifiers and activity indicators shown in your ChatGPT sidebar. It sends them to AI Task List Collector on this PC for the iCUE widget. The publisher receives no conversation data.</p>
     <button id="toggle" type="button" aria-describedby="disclosure" disabled>Enable local tracking</button>
     <p id="status" role="status"></p>
+    <p id="network-disclosure">Experimental enrichment inspects conversation JSON already received by this ChatGPT tab, then relays only titles, states and available model settings to the collector. Conversation text is discarded after inspection.</p>
+    <button id="network-toggle" type="button" aria-describedby="network-disclosure" disabled>Enable experimental enrichment</button>
+    <p id="network-status" role="status"></p>
     <ul id="tasks" aria-label="ChatGPT activity" hidden></ul>
     <a id="help" href="https://github.com/mindofillusion/AI-Task-List/tree/main/browser" target="_blank" rel="noopener noreferrer">Windows setup and privacy</a>
   </main>

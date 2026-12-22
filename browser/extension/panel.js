@@ -29,20 +29,41 @@ const strings = french ? {
 const toggle = document.getElementById("toggle");
 const status = document.getElementById("status");
 const tasks = document.getElementById("tasks");
+const networkToggle = document.getElementById("network-toggle");
+const networkStatus = document.getElementById("network-status");
+const networkStrings = french ? {
+  disclosure: "L’enrichissement expérimental examine les réponses JSON de conversation déjà reçues par cet onglet ChatGPT. Seuls les titres, les états, le modèle et l’effort disponibles sont transmis au collecteur. Le texte des échanges est écarté après examen.",
+  enable: "Activer l’enrichissement expérimental",
+  disable: "Désactiver l’enrichissement expérimental",
+  active: "Enrichissement actif. Rechargez ChatGPT pour observer ses prochaines réponses JSON.",
+  paused: "Enrichissement désactivé."
+} : {
+  disclosure: document.getElementById("network-disclosure").textContent,
+  enable: "Enable experimental enrichment",
+  disable: "Disable experimental enrichment",
+  active: "Enrichment is on. Reload ChatGPT to observe its next JSON responses.",
+  paused: "Enrichment is off."
+};
+document.getElementById("network-disclosure").textContent = networkStrings.disclosure;
 document.documentElement.lang = french ? "fr" : "en";
 document.getElementById("disclosure").textContent = strings.disclosure;
 document.getElementById("help").textContent = strings.help;
 tasks.setAttribute("aria-label", strings.tasks);
 let enabled = false;
+let networkEnabled = false;
 let changeInProgress = false;
 let rendered = "";
 
 async function refresh() {
   if (changeInProgress) return;
   try {
-    const preference = await chrome.storage.local.get("localRelayEnabled");
+    const preference = await chrome.storage.local.get(["localRelayEnabled", "networkMetadataEnabled"]);
     if (changeInProgress) return;
     enabled = preference.localRelayEnabled === true;
+    networkEnabled = preference.networkMetadataEnabled === true;
+    networkToggle.disabled = !enabled;
+    networkToggle.textContent = networkEnabled ? networkStrings.disable : networkStrings.enable;
+    networkStatus.textContent = enabled && networkEnabled ? networkStrings.active : networkStrings.paused;
     toggle.textContent = enabled ? strings.disable : strings.enable;
     toggle.disabled = false;
     const rows = enabled ? await chrome.runtime.sendMessage({ type: "visibleTasks" }) : [];
@@ -50,9 +71,9 @@ async function refresh() {
     const key = JSON.stringify(rows);
     if (key !== rendered) {
       rendered = key;
-      tasks.replaceChildren(...rows.map(({ title, state }) => {
+      tasks.replaceChildren(...rows.map(({ title, state, model, effort }) => {
         const row = document.createElement("li");
-        row.textContent = title + " · " + strings[state];
+        row.textContent = [title, strings[state], model, effort].filter(Boolean).join(" · ");
         return row;
       }));
       tasks.hidden = rows.length === 0;
@@ -77,6 +98,19 @@ toggle.addEventListener("click", async () => {
     toggle.disabled = false;
   }
   await refresh();
+});
+
+networkToggle.addEventListener("click", async () => {
+  changeInProgress = true;
+  networkToggle.disabled = true;
+  try {
+    await chrome.storage.local.set({ networkMetadataEnabled: !networkEnabled });
+  } catch {
+    networkStatus.textContent = strings.error;
+  } finally {
+    changeInProgress = false;
+    await refresh();
+  }
 });
 
 refresh();

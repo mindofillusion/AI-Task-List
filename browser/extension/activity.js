@@ -31,7 +31,6 @@ function readChatRow(row) {
 }
 
 if (typeof chrome !== "undefined" && chrome.runtime?.connect) {
-  const observed = new Set();
   let port;
   let previous = "";
   let scheduled = false;
@@ -53,15 +52,12 @@ if (typeof chrome !== "undefined" && chrome.runtime?.connect) {
     const rows = new Map();
     for (const element of document.querySelectorAll(CHAT_ROWS)) {
       const row = readChatRow(element);
-      if (!row || row.state === "idle" && !observed.has(row.id)) continue;
-      if (row.state !== "idle") {
-        observed.delete(row.id);
-        observed.add(row.id);
-        if (observed.size > 100) observed.delete(observed.keys().next().value);
-      }
+      if (!row) continue;
       if (!rows.has(row.id) || row.state !== "idle") rows.set(row.id, row);
     }
-    const tasks = [...rows.values()].slice(-100);
+    const tasks = [...rows.values()].sort((a, b) =>
+      Number(a.state === "idle") - Number(b.state === "idle")
+    ).slice(0, 100);
     const next = JSON.stringify(tasks);
     if (next === previous) return;
     try {
@@ -112,7 +108,6 @@ if (typeof chrome !== "undefined" && chrome.runtime?.connect) {
     port = null;
     if (connected) connected.disconnect();
     previous = "";
-    observed.clear();
   }
 
   let preferenceChanged = false;

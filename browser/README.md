@@ -4,7 +4,7 @@ L’extension lit les indicateurs de la barre latérale de ChatGPT et les transm
 
 ## Installer sous Windows
 
-Extrayez l’archive Windows d’**AI Task List 2.2.0** et lancez l’installation depuis PowerShell. Le script installe le collecteur, configure les navigateurs détectés pour le compte Windows courant et ouvre les fiches officielles renseignées dans `stores.json`. Si le collecteur est déjà installé, `-BrowserOnly` lance seulement la configuration des navigateurs.
+Extrayez l’archive Windows d’**AI Task List 2.4.1** et lancez l’installation depuis PowerShell. Le script installe le collecteur, configure les navigateurs détectés pour le compte Windows courant et ouvre les fiches officielles renseignées dans `stores.json`. Si le collecteur est déjà installé, `-BrowserOnly` lance seulement la configuration des navigateurs.
 
 ```powershell
 .\Setup-AI-Task-List.ps1

@@ -7,13 +7,21 @@ Le widget affiche les tâches en cours et les résultats terminés que leur sour
 | Source | Données utilisables | Limites d’affichage |
 | --- | --- | --- |
 | **Codex et Work** | Titre, origine, état, phase de travail, modèle, effort de raisonnement, numéro de tour et chronos lorsqu’ils sont exposés par le catalogue local. | Le widget indique **Modèle inconnu** ou **Effort inconnu** si le champ manque. Le numéro de tour et les chronos apparaissent seulement si le collecteur dispose de la valeur correspondante. |
-| **ChatGPT via l’application Windows** | Titre et états que le catalogue local transmet. Des métadonnées supplémentaires apparaissent quand elles sont disponibles pour la conversation. | Une conversation ChatGPT classique, notamment lancée sur un autre appareil, peut apparaître en retard, rester absente pendant la génération ou n’apparaître qu’à la fin. |
-| **ChatGPT via l’extension Web** | Titre et état **En cours** ou **Terminé, non lu** à partir des marqueurs que la barre latérale rend visibles. | L’extension fournit uniquement ces informations et l’identifiant qui permet de les rapprocher des données du collecteur. Sans correspondance dans le catalogue local, le modèle et l’effort restent inconnus et aucun numéro de tour ni chrono n’est affiché. |
+| **ChatGPT sous Windows** | Catalogue local et indicateurs accessibles de la barre latérale. | Les conversations distantes peuvent apparaître en retard. |
+| **ChatGPT Web** | Titre et état visibles dans le navigateur. | L’enrichissement expérimental 0.4.1 nécessite une activation distincte. Le modèle et l’effort dépendent des données reçues. |
 | **Autres clients** | Les champs que leur fournisseur envoie au collecteur. | Détecter qu’un client est ouvert signale sa présence. L’état de ses tâches nécessite un [fournisseur de données](providers.md). |
 
 Le grand chrono affiche le temps cumulé de l’objectif quand il est fourni. Sinon, il affiche le temps de traitement cumulé depuis la dernière demande. La petite ligne affiche le tour et sa durée quand ces informations sont disponibles. Un message envoyé avec **Réorienter** pendant une demande conserve le chrono de cette demande.
 
 Le pied du widget affiche les fenêtres de quota **Codex / Work** renvoyées pour le compte courant. Leur durée dépend du compte et de ce que le service transmet. Un compte peut, par exemple, n’afficher que la fenêtre de sept jours. Le pied disparaît quand aucune fenêtre valide n’est disponible. L’usage de ChatGPT classique n’entre pas dans ces compteurs.
+
+## Vérifier la détection
+
+Gardez la barre latérale de ChatGPT ou Codex ouverte dans la même session Windows. Le collecteur la consulte toutes les trois secondes avec Windows UI Automation. Il rapproche un titre visible d’une seule conversation ChatGPT du catalogue. Les doublons, les lignes masquées et les titres absents du catalogue peuvent empêcher ce rapprochement. L’extension Web reste facultative.
+
+Lancez une demande puis passez à une autre conversation. Si un point bleu apparaît à la fin, le résultat doit rester en vert. Ouvrez-le pour le marquer comme lu. Le collecteur attend deux observations consécutives de l’état inactif avant de retirer la ligne.
+
+**Depuis détection** et **≥** indiquent une durée minimale quand aucun chrono de traitement n’est disponible. Elle repart de zéro après le redémarrage du collecteur ou une interruption de la détection. **Sélection** indique les réglages visibles dans le sélecteur. Ils peuvent différer de ceux utilisés pour la réponse. Les champs indisponibles restent inconnus.
 
 ## Suivi depuis un autre appareil
 

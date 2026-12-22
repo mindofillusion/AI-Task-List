@@ -7,7 +7,7 @@ AI Task List affiche les tâches en cours et les résultats non lus. Il actualis
 ## Installer le widget
 
 1. Vérifiez que le XENEON EDGE apparaît dans iCUE sous Windows. Le widget nécessite iCUE 5.52 ou ultérieur.
-2. Téléchargez le [fichier AI-Task-List-2.2.0.icuewidget](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.2.0.icuewidget).
+2. Téléchargez le [fichier AI-Task-List-2.4.1.icuewidget](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.4.1.icuewidget).
 3. Dans iCUE, sélectionnez le XENEON EDGE, ouvrez la bibliothèque de widgets et utilisez le bouton **+** pour importer le fichier. Autorisez iCUE à lire `<Home>/AI-Task-List/tasks.json` lorsque la demande s’affiche. Ajoutez **AI Task List** à une page de l’écran. [Guide d’importation Corsair](https://www.corsair.com/uk/en/explorer/diy-builder/accessories/how-to-install-a-widget/)
 4. Démarrez le collecteur avec les [instructions du projet](../../README.fr.md#installer-sous-windows). Pour un essai depuis les sources, ouvrez PowerShell à la racine du dépôt avec Node.js 26 ou ultérieur et lancez la commande ci-dessous. Gardez la fenêtre ouverte pendant l’essai.
 
@@ -19,6 +19,7 @@ Ouvrez l’application de bureau dans la même session Windows pour suivre l’a
 
 ## Lire et personnaliser l’affichage
 
+- **≥** indique le temps depuis la détection. [Vérifier le point bleu et les durées](limitations.md)
 - **Orange** indique une tâche en cours. **Vert** indique un résultat terminé et non lu. Le résultat disparaît lorsque sa source le marque comme lu.
 - La deuxième ligne affiche l’origine de la tâche, le modèle et l’effort de raisonnement disponibles. La ligne grise affiche l’état, le numéro du tour et son chrono.
 - À droite, le grand chrono affiche le temps de l’objectif lorsqu’il est disponible. Dans les autres cas, il cumule le temps de traitement depuis la dernière demande utilisateur.

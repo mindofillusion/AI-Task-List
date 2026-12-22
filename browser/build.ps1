@@ -15,7 +15,7 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 & $csc /nologo /codepage:65001 /target:winexe /optimize+ "/out:$exe" /reference:System.Web.Extensions.dll (Join-Path $root 'NativeHost.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Native messaging host build failed.' }
 Copy-Item -LiteralPath (Join-Path $root 'extension') -Destination $package -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $root 'Install-ChatGPT-Web.ps1'),(Join-Path $root 'stores.json'),(Join-Path $root 'README.md'),(Join-Path $root 'PUBLICATION.md'),(Join-Path $repo 'PRIVACY.md') -Destination $package -Force
+Copy-Item -LiteralPath (Join-Path $root 'Install-ChatGPT-Web.ps1'),(Join-Path $root 'stores.json'),(Join-Path $root 'README.md'),(Join-Path $root 'PUBLICATION.md'),(Join-Path $root 'TESTING.md'),(Join-Path $repo 'PRIVACY.md') -Destination $package -Force
 $installer = Join-Path $package 'Install-ChatGPT-Web.ps1'
 if ($SigningThumbprint) {
   $certificate = Get-Item -LiteralPath "Cert:/CurrentUser/My/$SigningThumbprint"
@@ -77,6 +77,6 @@ $firefoxUpload = Join-Path $package 'firefox-signing-upload.zip'
 Compress-Archive -Path "$firefox/*" -DestinationPath $firefoxUpload -Force
 $payload = @($exe, $chromium, $firefox, $firefoxUpload, (Join-Path $package 'chromium-store-upload.zip'),
   $installer, (Join-Path $package 'stores.json'), (Join-Path $package 'README.md'),
-  (Join-Path $package 'PUBLICATION.md'), (Join-Path $package 'PRIVACY.md'))
+  (Join-Path $package 'PUBLICATION.md'), (Join-Path $package 'TESTING.md'), (Join-Path $package 'PRIVACY.md'))
 Compress-Archive -LiteralPath $payload -DestinationPath "$package.zip" -Force
 Get-Item -LiteralPath "$package.zip"

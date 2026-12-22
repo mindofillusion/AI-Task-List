@@ -2,6 +2,8 @@
   "en": {
     "translation": {
       "Activity Color": "Activity Color",
+      "Selected": "Selected",
+      "Observed": "Since detection",
       "Analysis": "Analysis",
       "Background": "Background",
       "Command": "Command",
@@ -41,6 +43,8 @@
   "fr": {
     "translation": {
       "Activity Color": "Couleur d’activité",
+      "Selected": "Sélection",
+      "Observed": "Depuis détection",
       "Analysis": "Analyse",
       "Background": "Arrière-plan",
       "Command": "Commande",
