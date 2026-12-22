@@ -16,12 +16,14 @@ The collector now recognizes the blue unread dot, including on pinned chats. Act
 
 ## Download
 
-- [AI Task List 2.4.1 for iCUE](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.4.1.icuewidget)
-- [Windows collector and widget 2.4.1, unsigned preview](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-2.4.1-windows-unsigned-preview.zip)
+**[Latest GitHub release](https://github.com/mindofillusion/AI-Task-List/releases/latest)**
+
+- [AI Task List 2.4.1 for iCUE](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/AI-Task-List-2.4.1.icuewidget)
+- [Windows collector and widget 2.4.1, unsigned preview](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/AI-Task-List-2.4.1-windows-unsigned-preview.zip)
 - [Widget installation and usage guide](docs/en/widget.md) and [display limitations and OpenAI issue links](docs/en/limitations.md)
 - [ChatGPT Web setup](docs/en/chatgpt-web.md), [privacy policy](PRIVACY.md), and [archived 0.3.0 submission kit](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/AI-Task-List-Web-0.3.0-publication.zip)
 - [Release history](CHANGELOG.md)
-- [SHA-256 checksums](https://raw.githubusercontent.com/mindofillusion/AI-Task-List/main/downloads/SHA256SUMS-2.4.1.txt)
+- [SHA-256 checksums](https://github.com/mindofillusion/AI-Task-List/releases/download/v2.4.1/SHA256SUMS-2.4.1.txt)
 
 Import the `.icuewidget` file directly into iCUE. To provide data to the widget, start the collector or publish a compatible file at the path described in the guide.
 
